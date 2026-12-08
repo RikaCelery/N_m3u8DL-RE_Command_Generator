@@ -20,14 +20,20 @@
         #fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 0 1rem; }
         #fields .input-box label { display: block; overflow-wrap: anywhere; }
         #fields [hidden] { display: none; }
-        #fields .input-box select, #shell { width: 100%; padding: .65rem; }
+        #fields .input-box select, #shell {
+            display: block; width: 100%; min-width: 0; max-width: 100%;
+            padding: .65rem; font-size: max(16px, 1rem);
+        }
         #fields .input-box textarea { height: 5rem; padding: .5rem; resize: vertical; }
         #fields .input-box :is(textarea, select), #shell {
             border: 1px solid var(--border-color); border-radius: 6px;
             background: var(--background-color); color: var(--main-text-color);
         }
         #fields .input-box input[type=checkbox] { width: auto; height: auto; margin-right: .5rem; }
-        #fields .description { display: block; padding: 0; margin: .25rem 0; }
+        #fields .description {
+            display: block; padding: 0; margin: .25rem 0; min-width: 0;
+            word-wrap: break-word; overflow-wrap: anywhere;
+        }
         .input-box :focus-visible, #output:focus-visible { outline: 2px solid var(--accent-color); }
     </style>
     <script type="module" src="generator.js"></script>

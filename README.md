@@ -19,6 +19,8 @@ npm test
 npm run test:browser
 ~~~
 
+在 WebKit 中用 iPhone 视口验证 HLS 下拉框，可运行 `npx playwright install webkit` 和 `npm run test:webkit`。
+
 测试只检查网页生成的命令，不执行下载。如需使用本机已有的 Chromium，可设置 `CHROMIUM_PATH` 后运行浏览器测试。
 
 ## 跟进上游版本

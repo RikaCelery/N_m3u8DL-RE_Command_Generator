@@ -50,7 +50,10 @@ function init() {
         const card = create('div');
         card.className = 'input-box';
         const label = create('label', [field.flag, ...field.aliases].join(', '));
-        const description = create('small', field.description);
+        // Don't repeat a long, unbroken list that is already visible in the select.
+        const choiceList = field.type === 'choice' ? '(' + field.choices.join('|') + ')' : '';
+        const descriptionText = choiceList ? field.description.replace(choiceList, '').trim() : field.description;
+        const description = create('small', descriptionText);
         description.className = 'description';
         description.id = 'param-description-' + index;
         const id = 'param-' + index;
