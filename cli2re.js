@@ -42,12 +42,17 @@ function convert(commandLine) {
 
         ]
     }
-    /**
-     * @type {String[]}
-     */
-    let firstArgPos = commandLine.indexOf(' ', commandLine.indexOf('N_M3U8DL-CLI'))
-    args.prefix = commandLine.substring(0, firstArgPos)
-    let options = Array.from(commandLine.substring(firstArgPos).matchAll('(?:((?:[^"]|^)[\\S\s]+(?:[^"]|$)))|(?:"([^"]+)")')).map((e) => {
+    // The first positional argument is the playlist, not a CLI option.
+    const head = commandLine.match(/^\s*("[^"\r\n]+"|[^\s"]+)[ \t]+("[^"\r\n]+"|[^\s"]+)(?=\s|$)/);
+    const placeholder = '转换后的RE命令行将会显示在这里';
+    if (!head) return placeholder;
+    const exe = head[1].replace(/^"|"$/g, '').split(/[\\/]/).pop();
+    if (!/^n_m(?:3u|u)8dl-cli(?:\.exe)?$/i.test(exe) || /^"?--/.test(head[2])) {
+        return placeholder;
+    }
+    args.prefix = 'N_m3u8DL-RE ' + head[2];
+    /** @type {String[]} */
+    let options = Array.from(commandLine.slice(head[0].length).matchAll('(?:((?:[^"]|^)[\\S\s]+(?:[^"]|$)))|(?:"([^"]+)")')).map((e) => {
         return (e[2] ? e[2] : e[1]).trim().removePrefix('--')
     })
     logOut(options);
@@ -214,9 +219,7 @@ function convert(commandLine) {
 
 
 
-    if (args.prefix + ' ' + args.options.join(' ').length == 0)
-        return '转换后的RE命令行将会显示在这里'
-    return (args.prefix + ' ' + args.options.join(' '));
+    return [args.prefix, ...args.options].join(' ');
 }
 
 function cleanInfoBox() {
