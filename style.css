@@ -40,7 +40,7 @@ header,.description,.button{
     padding: 0;
     box-sizing: border-box;
     font-family: 'Poppins', sans-serif;
-    transition: all 0.2s ease-in-out;
+    transition: background-color 180ms ease-out, color 180ms ease-out, border-color 180ms ease-out;
 
 }
 
@@ -282,4 +282,10 @@ label.button {
     top: -30px;
     left: 10px;
     transform: scale(0.7) rotateZ(-90deg);
+}
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition-duration: 0s;
+        transition-delay: 0s;
+    }
 }

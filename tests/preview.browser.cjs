@@ -237,3 +237,49 @@ test('Chromium: the scroll container fits narrow screens, with the original them
     }
     assert.deepEqual(errors, []);
 });
+
+test('Chromium: theme animation glides, can reverse mid-flight, and respects reduced motion', { timeout: 30000 }, async t => {
+    const server = createPreviewServer().listen(0, '127.0.0.1');
+    t.after(() => server.close());
+    await once(server, 'listening');
+    const origin = 'http://127.0.0.1:' + server.address().port;
+    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ viewport: { width: 320, height: 760 }, reducedMotion: 'no-preference' });
+    await page.route('**/*', route => route.request().url().startsWith(origin + '/')
+        ? route.continue() : route.abort());
+
+    for (const route of ['', 'cli2re.html']) {
+        await page.goto(origin + '/' + route);
+        const theme = page.getByRole('button', { name: '深色模式' });
+        const originalRect = await theme.boundingBox();
+        const icon = theme.locator('.toggle-button');
+        assert.equal(await icon.evaluate(el => getComputedStyle(el).transitionProperty), 'transform');
+        await theme.press('Space');
+        await page.waitForFunction(() => {
+            const y = new DOMMatrix(getComputedStyle(document.querySelector('.toggle-button')).transform).m42;
+            return y > 1 && y < 47;
+        });
+        await theme.press('Space');
+        await page.waitForFunction(() => {
+            const el = document.querySelector('.toggle-button');
+            return !el.getAnimations().length && new DOMMatrix(getComputedStyle(el).transform).m42 === 0;
+        });
+        assert.equal(await theme.getAttribute('aria-pressed'), 'true');
+
+        await theme.click();
+        await page.waitForFunction(() => {
+            const el = document.querySelector('.toggle-button');
+            return !el.getAnimations().length && new DOMMatrix(getComputedStyle(el).transform).m42 === 49;
+        });
+        assert.equal(await theme.getAttribute('aria-pressed'), 'false');
+        assert.deepEqual(await theme.boundingBox(), originalRect);
+
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await theme.press('Enter');
+        assert.equal(await icon.evaluate(el => getComputedStyle(el).transitionProperty), 'none');
+        assert.equal(await icon.evaluate(el => new DOMMatrix(getComputedStyle(el).transform).m42), 0);
+        assert.equal(await theme.getAttribute('aria-pressed'), 'true');
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+    }
+});

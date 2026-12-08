@@ -1,5 +1,7 @@
 /* Original sun/moon artwork, inside a real keyboard-accessible button. */
 .theme-toggle {
+    --switch-settle: cubic-bezier(.22, .73, .25, 1);
+    --switch-travel: 320ms;
     position: relative;
     flex: none;
     width: 77px;
@@ -22,19 +24,56 @@
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%) rotate(-90deg) scale(.7);
+    scale: 1;
+    transition: scale 140ms var(--switch-settle), box-shadow 180ms ease-out;
 }
+.theme-toggle:active .switch {
+    scale: .94;
+}
+@media (hover: hover) {
+    .theme-toggle:hover .switch {
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-color) 28%, transparent);
+    }
+}
+
+/* Only the moving artwork animates; the button keeps the same layout and hit area. */
+.theme-toggle .toggle-button {
+    transition: transform var(--switch-travel) var(--switch-settle);
+}
+.theme-toggle .moon-mask {
+    transition: transform 235ms var(--switch-settle);
+}
+.theme-toggle .circle {
+    --ray-step: 0ms;
+    opacity: 1;
+    transition: opacity 145ms ease-out;
+    transition-delay: calc(115ms + var(--ray-step));
+}
+.theme-toggle .circle:nth-child(2n) { --ray-step: 20ms; }
+.theme-toggle .circle:nth-child(3n) { --ray-step: 40ms; }
 .theme-toggle[aria-pressed="false"] .toggle-button {
     transform: translateY(49px) scale(.9);
 }
 .theme-toggle[aria-pressed="false"] .moon-mask {
     transform: translateY(20px);
+    transition-delay: 45ms;
 }
 .theme-toggle[aria-pressed="false"] .circle {
     opacity: 0;
+    transition-duration: 105ms;
+    transition-delay: var(--ray-step);
 }
 @media (prefers-reduced-motion: reduce) {
-    .theme-toggle span {
+    .theme-toggle .switch,
+    .theme-toggle .toggle-button,
+    .theme-toggle .moon-mask,
+    .theme-toggle .circle,
+    .theme-toggle[aria-pressed="false"] .moon-mask,
+    .theme-toggle[aria-pressed="false"] .circle {
         transition: none;
+    }
+    .theme-toggle:active .switch {
+        scale: 1;
     }
 }
 
