@@ -2,10 +2,10 @@ workDir                      -> save-dir
 saveName                     -> save-name
 baseUrl                      -> base-url
 headers(key:value|key:value) -> header
-maxThreads                   -> <unusable>
-minThreads                   -> thread-count
+maxThreads                   -> thread-count (takes precedence over minThreads)
+minThreads                   -> thread-count (when maxThreads is absent)
 retryCount                   -> download-retry-count
-timeOut                      -> <unusable>
+timeOut                      -> http-request-timeout
 muxSetJson                   -> ? maybe mux-import
 useKeyFile                   -> custom-hls-key
 useKeyBase64                 -> custom-hls-key
@@ -18,8 +18,8 @@ proxyAddress                 -> custom-proxy
 enableDelAfterDone           -> del-after-done
 enableMuxFastStart           -> <unusable>
 enableBinaryMerge            -> binary-merge
-enableParseOnly              -> skip-download + skip-merge
-enableAudioOnly              -> drop-audio .* + drop-subtitle .*
+enableParseOnly              -> skip-download
+enableAudioOnly              -> <no direct equivalent>
 disableDateInfo              -> no-date-info
 disableIntegrityCheck        -> check-segments-count False
 noMerge                      -> skip-merge

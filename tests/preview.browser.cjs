@@ -120,3 +120,71 @@ test('Chromium preview: validate every field and both command formats', { timeou
         assert.deepEqual(errors, []);
     });
 });
+
+test('Chromium preview: navigate to CLI converter and exercise legacy commands', { timeout: 30000 }, async t => {
+    const server = createPreviewServer().listen(0, '127.0.0.1');
+    t.after(() => server.close());
+    await once(server, 'listening');
+    const origin = 'http://127.0.0.1:' + server.address().port;
+    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.route('**/*', route => route.request().url().startsWith(origin + '/')
+        ? route.continue() : route.abort());
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+
+    const legacy = 'N_m3u8DL-CLI "https://example.com/demo.m3u8"';
+    const re = 'N_m3u8DL-RE "https://example.com/demo.m3u8"';
+    const cases = [
+        ['issue #20', 'n_mu8dl-cli "https://example.com/abc.m3u8" --workDir "%USERPROFILE%\\Downloads\\m3u8dl" --saveName "abc" --enableDelAfterDone --disableDateInfo --noProxy',
+            'N_m3u8DL-RE "https://example.com/abc.m3u8" --save-dir "%USERPROFILE%\\Downloads\\m3u8dl" --save-name "abc" --del-after-done --no-date-info --use-system-proxy False'],
+        ['several unquoted values', legacy + ' --maxThreads 32 --minThreads 8 --retryCount 3 --noProxy',
+            re + ' --thread-count "32" --download-retry-count "3" --use-system-proxy False'],
+        ['maxThreads wins regardless of order', legacy + ' --minThreads 8 --maxThreads 32',
+            re + ' --thread-count "32"', ['优先使用 maxThreads']],
+        ['split request headers and retain a colon inside a value', legacy + ' --headers "X-One: a|X-Two: b:c"',
+            re + ' --header "X-One: a" --header "X-Two: b:c"'],
+        ['report a bad header', legacy + ' --headers "invalid|X-Two: b:c"',
+            re + ' --header "X-Two: b:c"', ['跳过格式不正确的请求头']],
+        ['missing value does not swallow the next option', legacy + ' --saveName --noProxy',
+            re + ' --use-system-proxy False', ['缺少参数值']],
+        ['parse-only and timeout', legacy + ' --enableParseOnly --timeOut 20',
+            re + ' --skip-download --http-request-timeout "20"'],
+        ['equals syntax and explicit booleans', legacy + ' --saveName="中文 片名" --retryCount=2 --noProxy=false --enableBinaryMerge=false',
+            re + ' --save-name "中文 片名" --download-retry-count "2" --use-system-proxy True --binary-merge False'],
+        ['unquoted URL with query parameters', 'N_m3u8DL-CLI https://example.com/a.m3u8?x=1&y=2 --noMerge',
+            'N_m3u8DL-RE "https://example.com/a.m3u8?x=1&y=2" --skip-merge'],
+        ['single-quoted paths', "'C:\\Program Files\\N_m3u8DL-CLI.exe' 'D:\\Local Files\\test.m3u8' --saveName 'out file'",
+            "N_m3u8DL-RE 'D:\\Local Files\\test.m3u8' --save-name 'out file'"],
+        ['unsupported and unknown options are visible', legacy + ' --enableAudioOnly --fake abc --retryCount 3',
+            re + ' --download-retry-count "3"', ['没有可靠的一对一转换', '未识别']],
+        ['help without a URL', 'N_m3u8DL-CLI --help', 'N_m3u8DL-RE --help'],
+        ['unclosed quote', 'N_m3u8DL-CLI "https://example.com/demo.m3u8',
+            '转换后的RE命令行将会显示在这里'],
+    ];
+
+    for (const prefix of ['', '/N_m3u8DL-RE_Command_Generator']) {
+        await page.goto(origin + prefix + '/');
+        await page.getByRole('link', { name: 'CLI 命令转 RE' }).click();
+        assert.equal(page.url(), origin + prefix + '/cli2re.html');
+        const input = page.getByLabel('CLI', { exact: true });
+        for (const [name, command, expected, diagnostics = []] of cases) {
+            await t.test((prefix ? 'Pages path / ' : 'root / ') + name, async () => {
+                await input.fill(command);
+                assert.equal(await page.locator('#output').innerText(), expected);
+                const info = await page.locator('#info-box').innerText();
+                for (const text of diagnostics) assert.ok(info.includes(text), info);
+            });
+        }
+
+        const theme = page.getByRole('button', { name: '深色模式' });
+        await theme.click();
+        assert.equal(await theme.getAttribute('aria-pressed'), 'false');
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+        await page.getByRole('link', { name: 'RE 命令生成' }).click();
+        assert.equal(page.url(), origin + prefix + '/');
+        await page.getByLabel('链接或文件', { exact: true }).waitFor();
+    }
+    assert.deepEqual(errors, []);
+});

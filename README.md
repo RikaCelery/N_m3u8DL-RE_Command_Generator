@@ -4,7 +4,7 @@
 
 ## 使用
 
-打开 [网页生成器](https://rikacelery.github.io/N_m3u8DL-RE_Command_Generator/)，输入链接或文件，选择参数和终端后复制命令。默认不传入没修改的选项；原有 CLI 转 RE 页面独立保留。
+打开 [网页生成器](https://rikacelery.github.io/N_m3u8DL-RE_Command_Generator/)，输入链接或文件，选择参数和终端后复制命令。默认不传入没修改的选项；原有 CLI 转 RE 页面独立保留。旧参数如果无法可靠转换，页面会明确标出，转换后请核对这些提示。
 
 ## 本地浏览器预览
 

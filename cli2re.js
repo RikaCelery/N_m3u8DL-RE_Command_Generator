@@ -1,248 +1,170 @@
-/**
- * 
- * @param {String} prefix 
- * @returns {String}
- */
-String.prototype.removePrefix = function (prefix) {
-    if (this.match('^' + prefix + '.*$')) {
-        return this.substring(prefix.length)
-    } else {
-        return this.toString()
+const placeholder = '转换后的RE命令行将会显示在这里';
+
+const valueOptions = new Map(Object.entries({
+    workdir: '--save-dir',
+    savename: '--save-name',
+    baseurl: '--base-url',
+    maxthreads: '--thread-count',
+    minthreads: '--thread-count',
+    retrycount: '--download-retry-count',
+    timeout: '--http-request-timeout',
+    usekeyfile: '--custom-hls-key',
+    usekeybase64: '--custom-hls-key',
+    usekeyiv: '--custom-hls-iv',
+    downloadrange: '--custom-range',
+    liverecdur: '--live-record-limit',
+    proxyaddress: '--custom-proxy',
+    headers: '--header',
+}));
+const switchOptions = new Map(Object.entries({
+    enabledelafterdone: ['--del-after-done'],
+    enablebinarymerge: ['--binary-merge'],
+    enableparseonly: ['--skip-download'],
+    disabledateinfo: ['--no-date-info'],
+    disableintegritycheck: ['--check-segments-count', false],
+    nomerge: ['--skip-merge'],
+    noproxy: ['--use-system-proxy', false],
+}));
+const unsupported = new Map([
+    ['muxsetjson', true], ['stopspeed', true], ['maxspeed', true],
+    ['enablemuxfaststart', false], ['enableaudioonly', false],
+    ['registerurlprotocol', false], ['unregisterurlprotocol', false],
+    ['enablechacha20', false], ['chacha20keybase64', true], ['chacha20noncebase64', true],
+]);
+
+// Preserve the original spelling and quotes of arguments. Do not expand shell variables or run input.
+function tokenize(line) {
+    const parts = [];
+    const token = /(?:"(?:\\["\\]|[^"])*"|'(?:[^']|'')*'|[^\s"'])+/y;
+    let index = 0;
+    while (index < line.length) {
+        if (/\s/.test(line[index])) {
+            index++;
+            continue;
+        }
+        token.lastIndex = index;
+        const match = token.exec(line);
+        if (!match || (token.lastIndex < line.length && !/\s/.test(line[token.lastIndex]))) return null;
+        parts.push(match[0]);
+        index = token.lastIndex;
     }
-}
-/**
- * 
- * @param {String} suffix 
- * @returns {String}
- */
-String.prototype.removeSuffix = function (suffix) {
-    if (this.match('^.*' + suffix + '$')) {
-        return this.substring(0, prefix.length)
-    } else {
-        return this.toString()
-    }
+    return parts;
 }
 
-
-function logOut(...any) {
-    console.log(...any);
+function unquote(raw) {
+    return raw.replace(/^(["'])([\s\S]*)\1$/, '$2');
 }
 
-/**
- * @param commandLine{String}
- */
+function quote(raw) {
+    if (/^(['"])[\s\S]*\1$/.test(raw)) return raw;
+    return '"' + raw.replace(/"/g, '\\"') + '"';
+}
+
+function inputArgument(raw) {
+    return /[&|;<>]/.test(raw) ? quote(raw) : raw;
+}
+
+function parseFlag(raw) {
+    return /^--([a-z][\w-]*)(?:=(.*))?$/i.exec(raw);
+}
+
 function convert(commandLine) {
-    cleanInfoBox()
-    const args = {
-        prefix: "",
-        /** 
-         * @type {String[]}
-        */
-        options: [
+    cleanInfoBox();
+    const tokens = tokenize(commandLine.trim());
+    if (!tokens?.length) return placeholder;
+    const exe = unquote(tokens[0]).split(/[\\/]/).pop();
+    if (!/^n_m(?:3u|u)8dl-cli(?:\.exe)?$/i.test(exe)) return placeholder;
+    if (tokens.length === 2 && ['--help', '-h', '-?', '--version'].includes(tokens[1])) {
+        return 'N_m3u8DL-RE ' + tokens[1];
+    }
+    const input = tokens[1];
+    if (!input || !unquote(input) || /^--/.test(unquote(input))) return placeholder;
 
-        ]
+    const entries = [];
+    for (let index = 2; index < tokens.length; index++) {
+        const original = tokens[index];
+        const option = parseFlag(original);
+        if (!option) {
+            writeInfo(original, '', 'unknown', '未识别，未复制到命令');
+            continue;
+        }
+        const flag = '--' + option[1];
+        const key = option[1].toLowerCase();
+        const expectsValue = valueOptions.has(key) || unsupported.get(key);
+        let raw = option[2];
+        if (expectsValue && raw === undefined && tokens[index + 1] !== undefined && !/^--/.test(tokens[index + 1])) {
+            raw = tokens[++index];
+        }
+        if (switchOptions.has(key) && raw === undefined && /^(true|false)$/i.test(tokens[index + 1] ?? '')) {
+            raw = tokens[++index];
+        }
+        entries.push({ flag, key, raw });
     }
-    // The first positional argument is the playlist, not a CLI option.
-    const head = commandLine.match(/^\s*("[^"\r\n]+"|[^\s"]+)[ \t]+("[^"\r\n]+"|[^\s"]+)(?=\s|$)/);
-    const placeholder = '转换后的RE命令行将会显示在这里';
-    if (!head) return placeholder;
-    const exe = head[1].replace(/^"|"$/g, '').split(/[\\/]/).pop();
-    if (!/^n_m(?:3u|u)8dl-cli(?:\.exe)?$/i.test(exe) || /^"?--/.test(head[2])) {
-        return placeholder;
-    }
-    args.prefix = 'N_m3u8DL-RE ' + head[2];
-    /** @type {String[]} */
-    let options = Array.from(commandLine.slice(head[0].length).matchAll('(?:((?:[^"]|^)[\\S\s]+(?:[^"]|$)))|(?:"([^"]+)")')).map((e) => {
-        return (e[2] ? e[2] : e[1]).trim().removePrefix('--')
-    })
-    logOut(options);
 
-    class Element {
-        hasArg = false
-        _drop = false
-        replacer = (old) => ''
-        indexInc = (old) => { if (this.hasArg) return 1; else return 0 }
-        /**
-         * @param {Boolean} hasArg  
-         * @param {Boolean|(old:String)=>Boolean} drop  
-         * @param {(old:String)=>String|String} replacer  
-         * @param {(old:String)=>number|undefined} inc  
-         * */
-        constructor(hasArg, drop, replacer, inc) {
-            this.hasArg = hasArg
-            this._drop = drop
-            this.replacer = replacer
-            if (inc) {
-                this.indexInc = inc
+    const args = ['N_m3u8DL-RE', inputArgument(input)];
+    const useMaxThreads = entries.some(({ key, raw }) => key === 'maxthreads' && raw && unquote(raw));
+    let wroteThreadCount = false;
+
+    for (const { flag, key, raw } of entries) {
+        if (valueOptions.has(key) && (!raw || !unquote(raw))) {
+            writeInfo(flag, '', 'error', '缺少参数值');
+        } else if (key === 'headers') {
+            const separator = raw.startsWith("'") ? "'" : '"';
+            const headers = unquote(raw).split('|');
+            const valid = headers.filter(header => /^[^:\s][^:]*:/.test(header));
+            for (const header of valid) {
+                const escaped = separator === "'" ? header.replace(/'/g, "''") : header.replace(/"/g, '\\"');
+                args.push('--header', separator + escaped + separator);
             }
-        }
-        drop(old) {
-            if (typeof this._drop == "boolean") {
-                return this._drop
-            } else
-                return this._drop(this.replacer(old))
-        }
-    }
-    let map = {
-        "workDir": new Element(
-            true, false, (old) => 'save-dir'
-        ),
-        saveName: new Element(
-            true, false, (old) => 'save-name'
-        ),
-        baseUrl: new Element(
-            true, false, (old) => 'base-url'
-        ),
-        headers: new Element(
-            true, false, (old) => {
-                return old.split('|').map((kv) => {
-                    return `--header ${kv.substring(0, kv.indexOf(':'))}: ${kv.substring(kv.indexOf(':'))}`
-                }).join(' ')
+            writeInfo(flag, raw, valid.length === headers.length ? 'ok' : 'error',
+                valid.length === headers.length ? undefined : '跳过格式不正确的请求头');
+        } else if (valueOptions.has(key)) {
+            const target = valueOptions.get(key);
+            if (target === '--thread-count' && (wroteThreadCount || (key === 'minthreads' && useMaxThreads))) {
+                writeInfo(flag, raw, 'drop', 'RE 只有一个线程数选项，优先使用 maxThreads');
+                continue;
             }
-        ),
-        maxThreads: new Element(
-            true, (old) =>
-            args.options.includes('--thread-count')
-            , (old) => 'thread-count'
-        ),
-        minThreads: new Element(
-            true, (old) =>
-            args.options.includes('--thread-count')
-            , (old) => 'thread-count'
-        ),
-        retryCount: new Element(
-            true, false, (old) => 'download-retry-count'
-        ),
-        timeOut: new Element(
-            true, true
-        ),
-        muxSetJson: new Element(
-            true, true, (old) => 'mux-import'
-        ),
-        useKeyFile: new Element(
-            true, false, (old) => 'custom-hls-key'
-        ),
-        useKeyBase64: new Element(
-            true, false, (old) => 'custom-hls-key'
-        ),
-        useKeyIV: new Element(
-            true, false, (old) => 'custom-hls-iv'
-        ),
-        downloadRange: new Element(
-            true, false, (old) => 'custom-range'
-        ),
-        liveRecDur: new Element(
-            true, false, (old) => 'live-record-limit'
-        ),
-        stopSpeed: new Element(
-            true, true
-        ),
-        maxSpeed: new Element(
-            true, true
-        ),
-        proxyAddress: new Element(
-            true, false, (old) => 'custom-proxy'
-        ),
-        enableDelAfterDone: new Element(
-            false, false, (old) => 'del-after-done'
-        ),
-        enableMuxFastStart: new Element(
-            false, true, (old) => ''
-        ),
-        enableBinaryMerge: new Element(
-            false, false, (old) => 'binary-merge'
-        ),
-        enableParseOnly: new Element(
-            false, false, (old) => 'drop-audio .* drop-subtitle .*'
-        ),
-        disableDateInfo: new Element(
-            false, false, (old) => 'no-date-info'
-        ),
-        disableIntegrityCheck: new Element(
-            false, false, (old) => 'check-segments-count False'
-        ),
-        noMerge: new Element(
-            false, false, (old) => 'skip-merge'
-        ),
-        noProxy: new Element(
-            false, false, (old) => 'use-system-proxy False'
-        ),
-        chaCha20KeyBase64: new Element(
-            true, true, (old) => ''
-        ),
-        chaCha20NonceBase64: new Element(
-            true, true, (old) => ''
-        ),
-    }
-    for (let i = 0; i < options.length; i++) {
-        const opt = options[i];
-        logOut(opt)
-        /**
-         * @type {Element}
-         */
-        const ele = map[opt]
-        if (!ele) {
-            logOut(`${opt}(unknown)`)
-            writeInfo('--' + opt,'',"unknown",'unknown')
-            continue
-        }
-        let drop = ele.drop(opt)
-        if (drop) {
-            logOut(` --${opt}(drop)`);
+            if (target === '--thread-count') wroteThreadCount = true;
+            args.push(target, quote(raw));
+            writeInfo(flag, raw, 'ok');
+        } else if (switchOptions.has(key)) {
+            const [target, emitWhenEnabled = true] = switchOptions.get(key);
+            const explicit = raw === undefined ? undefined : unquote(raw).toLowerCase();
+            if (explicit !== undefined && explicit !== 'true' && explicit !== 'false') {
+                writeInfo(flag, raw, 'error', '开关只能用 true 或 false');
+                continue;
+            }
+            const enabled = explicit !== 'false';
+            args.push(target);
+            if (!emitWhenEnabled || !enabled) {
+                args.push((emitWhenEnabled === enabled) ? 'True' : 'False');
+            }
+            writeInfo(flag, raw ?? '', 'ok');
+        } else if (unsupported.has(key)) {
+            writeInfo(flag, raw ?? '', 'drop', '没有可靠的一对一转换');
         } else {
-            args.options.push(`--${ele.replacer(opt)}`)
-            logOut(`--${opt} => --${ele.replacer(opt)}`);
+            writeInfo(flag, raw ?? '', 'unknown', '未识别，未复制到命令');
         }
-
-        logOut(`  hasArg ${ele.hasArg}`);
-        logOut(`  indexInc ${ele.indexInc(opt)}`);
-        let option = ""
-        for (let j = i + 1; j <= i + ele.indexInc(opt); j++) {
-            const element = options[j];
-            if (!drop) {
-                option+=element
-                args.options.push(`"${element}"`)
-                logOut(`    arg: "${element}"`);
-            } else {
-                logOut(`    arg: ${element}(drop)`);
-            }
-        }
-        if(drop){
-            writeInfo('--' + opt,option,"drop","droped")
-        }else{
-            writeInfo('--' + opt,option,"ok")
-        }
-
-        i += ele.indexInc(opt)
-
     }
 
-
-
-    return [args.prefix, ...args.options].join(' ');
+    return args.join(' ');
 }
 
 function cleanInfoBox() {
-    document.getElementById('info-box').innerHTML = ''
-
+    document.getElementById('info-box').innerHTML = '';
 }
 
 function writeInfo(argName, argOption, type, details) {
-    let box = document.getElementById('info-box')
-    let info = document.createElement('div')
-    info.classList.add("info")
-    info.classList.add(type)
-    let name = document.createElement('div')
-    name.classList.add('arg-name')
-    if (details) {
-        name.innerText = argName + `(${details})`
-    }else{
-        name.innerText = argName
-    }
-    let option = document.createElement('div')
-    option.classList.add('arg-option')
-    option.innerText = argOption
-    info.appendChild(name)
-    info.appendChild(option)
-    box.appendChild(info)
+    const box = document.getElementById('info-box');
+    const info = document.createElement('div');
+    info.classList.add('info', type);
+    const name = document.createElement('div');
+    name.classList.add('arg-name');
+    name.innerText = details ? argName + '（' + details + '）' : argName;
+    const option = document.createElement('div');
+    option.classList.add('arg-option');
+    option.innerText = argOption;
+    info.appendChild(name);
+    info.appendChild(option);
+    box.appendChild(info);
 }
