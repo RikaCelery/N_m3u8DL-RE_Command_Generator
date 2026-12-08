@@ -1,0 +1,16 @@
+{
+  "name": "n-m3u8dl-re-command-generator",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "preview": "node scripts/preview.cjs",
+    "test": "node --test tests/cli2re.test.cjs tests/update-fields.test.cjs",
+    "test:browser": "node --test tests/preview.browser.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.61.1"
+  },
+  "type": "module"
+}
