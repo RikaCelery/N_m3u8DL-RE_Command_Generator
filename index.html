@@ -6,14 +6,12 @@
     <title>N_m3u8DL-RE 命令生成器</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="button-style.css">
+    <script src="darkmode.js" defer></script>
     <style>
         .generator-nav { display: flex; flex-wrap: wrap; align-items: center;
                          justify-content: space-between; gap: .5rem; margin-bottom: .5rem; }
         .generator-nav .link { position: static; }
-        #theme-toggle {
-            padding: .25rem .6rem; border: 1px solid var(--border-color); border-radius: .4rem;
-            background: var(--background-color); color: var(--main-text-color); cursor: pointer;
-        }
         noscript { display: block; color: var(--main-text-color); }
         .generator-meta, #copy-status { color: var(--main-text-color); margin-top: .75rem; }
         .generator-meta { text-align: center; }
@@ -38,7 +36,20 @@
     <main class="container">
         <nav class="generator-nav">
             <a class="link" href="./cli2re.html">CLI 命令转 RE</a>
-            <button id="theme-toggle" type="button" aria-pressed="true">深色模式</button>
+            <button class="theme-toggle" type="button" aria-label="深色模式" aria-pressed="true">
+                <span class="switch" aria-hidden="true">
+                    <span class="toggle-button">
+                        <span class="toggle"></span>
+                        <span class="moon-mask"></span>
+                        <span class="circles-wrapper">
+                            <span class="circle"></span><span class="circle"></span>
+                            <span class="circle"></span><span class="circle"></span>
+                            <span class="circle"></span><span class="circle"></span>
+                            <span class="circle"></span><span class="circle"></span>
+                        </span>
+                    </span>
+                </span>
+            </button>
         </nav>
         <noscript>命令生成器需要启用 JavaScript。</noscript>
         <header>N_m3u8DL-RE 命令生成器</header>

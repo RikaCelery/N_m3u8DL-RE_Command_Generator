@@ -46,12 +46,12 @@ header,.description,.button{
 
 body {
     height: 100vh;
+    height: 100dvh;
     display: flex;
     overflow: hidden;
     align-items: center;
     justify-content: center;
-    padding: 20px;
-    padding-top: 40px;
+    padding: clamp(8px, 4vw, 20px);
     background: var(--backgrond-color);
 }
 a{
@@ -62,9 +62,10 @@ a{
     max-height: 100%;
     max-width: 1000px;
     width: 100%;
+    min-width: 0;
     display: block;
-    overflow: scroll;
-    padding: 25px;
+    overflow: auto;
+    padding: clamp(12px, 5vw, 25px);
     background: var(--background-color);
     border-radius: 8px;
     box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
@@ -94,6 +95,7 @@ a{
 
 .form .input-box {
     width: 100%;
+    min-width: 0;
     margin-top: 20px;
 }
 
@@ -116,7 +118,8 @@ a{
     resize: none;
 }
 .form .column {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
     column-gap: 15px;
 }
 
@@ -157,6 +160,7 @@ a{
     font-weight: 400;
     justify-content: flex-end;
     font-style: italic;
+    overflow-wrap: anywhere;
 }
 
 .input-box .description {
@@ -210,8 +214,7 @@ a{
     font-weight: 600;
     border: none;
     margin-top: 30px;
-    margin-left: 3px;
-    margin-right: 3px;
+    margin-inline: 0;
     border-radius: 6px;
     font-size: 1.3rem;
     transition: all 0.1s ease-in-out;
@@ -257,9 +260,6 @@ a{
         margin-bottom: 8px;
     }
 
-    .column {
-        flex-wrap: wrap;
-    }
 }
 
 ::-webkit-scrollbar {

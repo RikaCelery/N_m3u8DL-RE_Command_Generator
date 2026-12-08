@@ -188,3 +188,52 @@ test('Chromium preview: navigate to CLI converter and exercise legacy commands',
     }
     assert.deepEqual(errors, []);
 });
+
+test('Chromium: the scroll container fits narrow screens, with the original theme switch', { timeout: 30000 }, async t => {
+    const server = createPreviewServer().listen(0, '127.0.0.1');
+    t.after(() => server.close());
+    await once(server, 'listening');
+    const origin = 'http://127.0.0.1:' + server.address().port;
+    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ reducedMotion: 'reduce' });
+    await page.route('**/*', route => route.request().url().startsWith(origin + '/')
+        ? route.continue() : route.abort());
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+
+    for (const route of ['', 'cli2re.html']) {
+        await page.goto(origin + '/' + route);
+        const input = page.getByLabel(route ? 'CLI' : '链接或文件', { exact: true });
+        const longURL = 'https://example.com/' + 'a'.repeat(400) + '?test=1&other=2';
+        await input.fill(route ? 'N_m3u8DL-CLI "' + longURL + '" --saveName ' + 'b'.repeat(240) : longURL);
+        if (!route) {
+            await page.getByLabel('--custom-hls-method', { exact: true }).waitFor();
+            await page.getByLabel('--save-pattern', { exact: true }).fill('x'.repeat(240));
+        }
+        for (const width of [240, 280, 320, 375, 390, 768]) {
+            await page.setViewportSize({ width, height: 760 });
+            const sizes = await page.locator('main.container').evaluate(element => ({
+                document: document.documentElement.scrollWidth,
+                container: element.scrollWidth,
+                visibleContainer: element.clientWidth,
+            }));
+            assert.ok(sizes.document <= width, JSON.stringify({ route, width, sizes }));
+            assert.ok(sizes.container <= sizes.visibleContainer, JSON.stringify({ route, width, sizes }));
+        }
+
+        await page.setViewportSize({ width: 320, height: 760 });
+        const theme = page.getByRole('button', { name: '深色模式' });
+        assert.equal(await theme.locator('.moon-mask').count(), 1);
+        assert.equal(await theme.locator('.circle').count(), 8);
+        assert.equal(await theme.getAttribute('aria-pressed'), 'true');
+        assert.equal(await theme.locator('.circle').first().evaluate(el => getComputedStyle(el).opacity), '1');
+        await theme.press('Enter');
+        assert.equal(await theme.getAttribute('aria-pressed'), 'false');
+        assert.equal(await page.locator('body').evaluate(el => el.classList.contains('dark')), false);
+        assert.equal(await theme.locator('.circle').first().evaluate(el => getComputedStyle(el).opacity), '0');
+        await theme.click();
+        assert.equal(await theme.getAttribute('aria-pressed'), 'true');
+    }
+    assert.deepEqual(errors, []);
+});

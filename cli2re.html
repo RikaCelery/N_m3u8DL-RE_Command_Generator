@@ -5,13 +5,13 @@
     <title>CLI 转 RE</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="button-style.css">
+    <script src="darkmode.js" defer></script>
     <script src="cli2re.js"></script>
     <style>
         .converter-nav { display: flex; flex-wrap: wrap; align-items: center;
                          justify-content: space-between; gap: .5rem; margin-bottom: .5rem; }
         .converter-nav .link { position: static; }
-        #converter-theme { padding: .25rem .6rem; border: 1px solid var(--border-color);
-            border-radius: .4rem; background: var(--background-color); color: var(--main-text-color); }
         #output, .info { overflow-wrap: anywhere; }
         .info-box { display: grid; gap: .4rem; margin-top: .5rem; }
         .info { display: flex; flex-wrap: wrap; gap: .4rem 1rem; padding: .4rem;
@@ -27,7 +27,20 @@
     <main class="container">
         <nav class="converter-nav">
             <a class="link" href="./">RE 命令生成</a>
-            <button id="converter-theme" type="button" aria-pressed="true">深色模式</button>
+            <button class="theme-toggle" type="button" aria-label="深色模式" aria-pressed="true">
+                <span class="switch" aria-hidden="true">
+                    <span class="toggle-button">
+                        <span class="toggle"></span>
+                        <span class="moon-mask"></span>
+                        <span class="circles-wrapper">
+                            <span class="circle"></span><span class="circle"></span>
+                            <span class="circle"></span><span class="circle"></span>
+                            <span class="circle"></span><span class="circle"></span>
+                            <span class="circle"></span><span class="circle"></span>
+                        </span>
+                    </span>
+                </span>
+            </button>
         </nav>
         <header>CLI → RE</header>
         <div id="output">转换后的RE命令行将会显示在这里</div>
@@ -42,11 +55,6 @@
     <script>
     document.getElementById('input').addEventListener("input", function (e) {
         document.getElementById('output').innerText = convert(e.target.value)
-    })
-    </script>
-    <script>
-    document.getElementById('converter-theme').addEventListener('click', function (e) {
-        e.currentTarget.setAttribute('aria-pressed', String(document.body.classList.toggle('dark')))
     })
     </script>
 </body>
