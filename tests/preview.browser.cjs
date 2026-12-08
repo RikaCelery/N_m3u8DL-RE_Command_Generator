@@ -188,3 +188,98 @@ test('Chromium preview: navigate to CLI converter and exercise legacy commands',
     }
     assert.deepEqual(errors, []);
 });
+
+test('Chromium: the scroll container fits narrow screens, with the original theme switch', { timeout: 30000 }, async t => {
+    const server = createPreviewServer().listen(0, '127.0.0.1');
+    t.after(() => server.close());
+    await once(server, 'listening');
+    const origin = 'http://127.0.0.1:' + server.address().port;
+    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ reducedMotion: 'reduce' });
+    await page.route('**/*', route => route.request().url().startsWith(origin + '/')
+        ? route.continue() : route.abort());
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+
+    for (const route of ['', 'cli2re.html']) {
+        await page.goto(origin + '/' + route);
+        const input = page.getByLabel(route ? 'CLI' : '链接或文件', { exact: true });
+        const longURL = 'https://example.com/' + 'a'.repeat(400) + '?test=1&other=2';
+        await input.fill(route ? 'N_m3u8DL-CLI "' + longURL + '" --saveName ' + 'b'.repeat(240) : longURL);
+        if (!route) {
+            await page.getByLabel('--custom-hls-method', { exact: true }).waitFor();
+            await page.getByLabel('--save-pattern', { exact: true }).fill('x'.repeat(240));
+        }
+        for (const width of [240, 280, 320, 375, 390, 768]) {
+            await page.setViewportSize({ width, height: 760 });
+            const sizes = await page.locator('main.container').evaluate(element => ({
+                document: document.documentElement.scrollWidth,
+                container: element.scrollWidth,
+                visibleContainer: element.clientWidth,
+            }));
+            assert.ok(sizes.document <= width, JSON.stringify({ route, width, sizes }));
+            assert.ok(sizes.container <= sizes.visibleContainer, JSON.stringify({ route, width, sizes }));
+        }
+
+        await page.setViewportSize({ width: 320, height: 760 });
+        const theme = page.getByRole('button', { name: '深色模式' });
+        assert.equal(await theme.locator('.moon-mask').count(), 1);
+        assert.equal(await theme.locator('.circle').count(), 8);
+        assert.equal(await theme.getAttribute('aria-pressed'), 'true');
+        assert.equal(await theme.locator('.circle').first().evaluate(el => getComputedStyle(el).opacity), '1');
+        await theme.press('Enter');
+        assert.equal(await theme.getAttribute('aria-pressed'), 'false');
+        assert.equal(await page.locator('body').evaluate(el => el.classList.contains('dark')), false);
+        assert.equal(await theme.locator('.circle').first().evaluate(el => getComputedStyle(el).opacity), '0');
+        await theme.click();
+        assert.equal(await theme.getAttribute('aria-pressed'), 'true');
+    }
+    assert.deepEqual(errors, []);
+});
+
+test('Chromium: theme animation glides, can reverse mid-flight, and respects reduced motion', { timeout: 30000 }, async t => {
+    const server = createPreviewServer().listen(0, '127.0.0.1');
+    t.after(() => server.close());
+    await once(server, 'listening');
+    const origin = 'http://127.0.0.1:' + server.address().port;
+    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ viewport: { width: 320, height: 760 }, reducedMotion: 'no-preference' });
+    await page.route('**/*', route => route.request().url().startsWith(origin + '/')
+        ? route.continue() : route.abort());
+
+    for (const route of ['', 'cli2re.html']) {
+        await page.goto(origin + '/' + route);
+        const theme = page.getByRole('button', { name: '深色模式' });
+        const originalRect = await theme.boundingBox();
+        const icon = theme.locator('.toggle-button');
+        assert.equal(await icon.evaluate(el => getComputedStyle(el).transitionProperty), 'transform');
+        await theme.press('Space');
+        await page.waitForFunction(() => {
+            const y = new DOMMatrix(getComputedStyle(document.querySelector('.toggle-button')).transform).m42;
+            return y > 1 && y < 47;
+        });
+        await theme.press('Space');
+        await page.waitForFunction(() => {
+            const el = document.querySelector('.toggle-button');
+            return !el.getAnimations().length && new DOMMatrix(getComputedStyle(el).transform).m42 === 0;
+        });
+        assert.equal(await theme.getAttribute('aria-pressed'), 'true');
+
+        await theme.click();
+        await page.waitForFunction(() => {
+            const el = document.querySelector('.toggle-button');
+            return !el.getAnimations().length && new DOMMatrix(getComputedStyle(el).transform).m42 === 49;
+        });
+        assert.equal(await theme.getAttribute('aria-pressed'), 'false');
+        assert.deepEqual(await theme.boundingBox(), originalRect);
+
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await theme.press('Enter');
+        assert.equal(await icon.evaluate(el => getComputedStyle(el).transitionProperty), 'none');
+        assert.equal(await icon.evaluate(el => new DOMMatrix(getComputedStyle(el).transform).m42), 0);
+        assert.equal(await theme.getAttribute('aria-pressed'), 'true');
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+    }
+});

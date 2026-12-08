@@ -1,120 +1,160 @@
-    /* ***** Colors - Start ***** */
-    /* ***** Colors - End ***** */
-    /* ***** Global Styles - Start ***** */
-    * {
-        margin: 0;
-        padding: 0;
-        box-sizing: border-box;
-        font-family: "Poppins", sans-serif;
+/* Original sun/moon artwork, inside a real keyboard-accessible button. */
+.theme-toggle {
+    --switch-settle: cubic-bezier(.22, .73, .25, 1);
+    --switch-travel: 320ms;
+    position: relative;
+    flex: none;
+    width: 77px;
+    height: 42px;
+    padding: 0;
+    border: 0;
+    border-radius: 24px;
+    background: transparent;
+    cursor: pointer;
+}
+.theme-toggle:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 3px;
+}
+.theme-toggle span {
+    display: block;
+}
+.theme-toggle .switch {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-90deg) scale(.7);
+    scale: 1;
+    transition: scale 140ms var(--switch-settle), box-shadow 180ms ease-out;
+}
+.theme-toggle:active .switch {
+    scale: .94;
+}
+@media (hover: hover) {
+    .theme-toggle:hover .switch {
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-color) 28%, transparent);
     }
+}
 
-
-    .container-switch {
-        display: flex;
-        justify-content: center;
-        align-items: center;
+/* Only the moving artwork animates; the button keeps the same layout and hit area. */
+.theme-toggle .toggle-button {
+    transition: transform var(--switch-travel) var(--switch-settle);
+}
+.theme-toggle .moon-mask {
+    transition: transform 235ms var(--switch-settle);
+}
+.theme-toggle .circle {
+    --ray-step: 0ms;
+    opacity: 1;
+    transition: opacity 145ms ease-out;
+    transition-delay: calc(115ms + var(--ray-step));
+}
+.theme-toggle .circle:nth-child(2n) { --ray-step: 20ms; }
+.theme-toggle .circle:nth-child(3n) { --ray-step: 40ms; }
+.theme-toggle[aria-pressed="false"] .toggle-button {
+    transform: translateY(49px) scale(.9);
+}
+.theme-toggle[aria-pressed="false"] .moon-mask {
+    transform: translateY(20px);
+    transition-delay: 45ms;
+}
+.theme-toggle[aria-pressed="false"] .circle {
+    opacity: 0;
+    transition-duration: 105ms;
+    transition-delay: var(--ray-step);
+}
+@media (prefers-reduced-motion: reduce) {
+    .theme-toggle .switch,
+    .theme-toggle .toggle-button,
+    .theme-toggle .moon-mask,
+    .theme-toggle .circle,
+    .theme-toggle[aria-pressed="false"] .moon-mask,
+    .theme-toggle[aria-pressed="false"] .circle {
+        transition: none;
     }
-
-    /* ***** Global Styles - End ***** */
-    /* ***** Specific Styles - Start ***** */
-
-
-    .switch {
-        width: 60px;
-        height: 110px;
-        padding-top: 2px;
-        background-color: #514e4b;
-        border-radius: 40px;
-        cursor: pointer;
-        outline: none;
-        overflow: hidden;
-        box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+    .theme-toggle:active .switch {
+        scale: 1;
     }
+}
 
-    .toggle-button {
-        transform: scale(0.8);
-        transform-origin: center center;
-    }
+.switch {
+    width: 60px;
+    height: 110px;
+    padding-top: 2px;
+    background-color: #514e4b;
+    border-radius: 40px;
+    cursor: pointer;
+    outline: none;
+    overflow: hidden;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+}
 
-    .toggle {
-        position: relative;
-        width: 35px;
-        height: 35px;
-        margin: 12px;
-        margin-top: 12px;
-        background-color: #fff;
-        border-radius: 50%;
-    }
+.toggle-button {
+    transform: scale(0.8);
+    transform-origin: center center;
+}
 
-    .moon-mask {
-        position: absolute;
-        width: 35px;
-        height: 35px;
-        margin: -74px 0 0 34px;
-        background-color: #514e4b;
-        border-radius: 50%;
-    }
+.toggle {
+    position: relative;
+    width: 35px;
+    height: 35px;
+    margin: 12px;
+    margin-top: 12px;
+    background-color: #fff;
+    border-radius: 50%;
+}
 
-    .circle {
-        position: absolute;
-        width: 4px;
-        height: 8px;
-        background-color: #fff;
-        border-radius: 10px;
-    }
+.moon-mask {
+    position: absolute;
+    width: 35px;
+    height: 35px;
+    margin: -74px 0 0 34px;
+    background-color: #514e4b;
+    border-radius: 50%;
+}
 
-    .circle:first-child {
-        margin: -57px 0 0 27px;
-    }
+.circle {
+    position: absolute;
+    width: 4px;
+    height: 8px;
+    background-color: #fff;
+    border-radius: 10px;
+}
 
-    .circle:nth-child(2) {
-        margin: -9px 0 0 28px;
-    }
+.circle:first-child {
+    margin: -57px 0 0 27px;
+}
 
-    .circle:nth-child(3) {
-        margin: -32px 0 0 51px;
-        transform: rotate(90deg);
-    }
+.circle:nth-child(2) {
+    margin: -9px 0 0 28px;
+}
 
-    .circle:nth-child(4) {
-        margin: -33px 0 0 4px;
-        transform: rotate(90deg);
-    }
+.circle:nth-child(3) {
+    margin: -32px 0 0 51px;
+    transform: rotate(90deg);
+}
 
-    .circle:nth-child(5) {
-        margin: -14px 0 0 10px;
-        transform: rotate(45deg);
-    }
+.circle:nth-child(4) {
+    margin: -33px 0 0 4px;
+    transform: rotate(90deg);
+}
 
-    .circle:nth-child(6) {
-        margin: -14px 0 0 45px;
-        transform: rotate(320deg);
-    }
+.circle:nth-child(5) {
+    margin: -14px 0 0 10px;
+    transform: rotate(45deg);
+}
 
-    .circle:nth-child(7) {
-        margin: -50px 0 0 10px;
-        transform: rotate(135deg);
-    }
+.circle:nth-child(6) {
+    margin: -14px 0 0 45px;
+    transform: rotate(320deg);
+}
 
-    .circle:nth-child(8) {
-        margin: -50px 0 0 45px;
-        transform: rotate(235deg);
-    }
+.circle:nth-child(7) {
+    margin: -50px 0 0 10px;
+    transform: rotate(135deg);
+}
 
-    .text p {
-        margin-left: 5px;
-        font-size: 55px;
-        line-height: 1.1;
-        font-weight: 700;
-    }
-
-    .social-icons {
-        display: flex;
-        justify-content: space-between;
-        position: fixed;
-        bottom: 20px;
-        right: 20px;
-        width: 70px;
-    }
-
-    /* ***** Specific Styles - End ***** */
+.circle:nth-child(8) {
+    margin: -50px 0 0 45px;
+    transform: rotate(235deg);
+}
