@@ -4,14 +4,17 @@
 <head>
     <meta charset="UTF-8">
     <title>N_m3u8DL-RE 命令生成器</title>
-    <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,700;1,400&amp;display=swap.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.5.1/gsap.min.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="button-style.css">
     <style>
-        main > .link { position: static; display: inline-block; margin-bottom: .5rem; }
+        .generator-nav { display: flex; flex-wrap: wrap; align-items: center;
+                         justify-content: space-between; gap: .5rem; margin-bottom: .5rem; }
+        .generator-nav .link { position: static; }
+        #theme-toggle {
+            padding: .25rem .6rem; border: 1px solid var(--border-color); border-radius: .4rem;
+            background: var(--background-color); color: var(--main-text-color); cursor: pointer;
+        }
+        noscript { display: block; color: var(--main-text-color); }
         .generator-meta, #copy-status { color: var(--main-text-color); margin-top: .75rem; }
         .generator-meta { text-align: center; }
         #output { display: block; width: 100%; padding: .75rem; text-align: left; color: var(--main-text-color);
@@ -29,34 +32,15 @@
         #fields .description { display: block; padding: 0; margin: .25rem 0; }
         .input-box :focus-visible, #output:focus-visible { outline: 2px solid var(--accent-color); }
     </style>
+    <script type="module" src="generator.js"></script>
 </head>
-<script type="module" src="generator.js"></script>
-<script type="module" src="darkmode.js"></script>
 <body class="dark">
-    <div id="DarkMode">
-        <div class="container-switch">
-            <div class="switch">
-                <div class="toggle-button">
-                    <div class="toggle"></div>
-                    <div class="moon-mask"></div>
-                    <div class="circles-wrapper">
-                        <div class="circle"></div>
-                        <div class="circle"></div>
-                        <div class="circle"></div>
-                        <div class="circle"></div>
-                        <div class="circle"></div>
-                        <div class="circle"></div>
-                        <div class="circle"></div>
-                        <div class="circle"></div>
-                    </div>
-                </div>
-            </div>
-            <div class="text">
-            </div>
-        </div>
-    </div>
     <main class="container">
-        <a class="link" href="./cli2re.html">CLI 命令转 RE</a>
+        <nav class="generator-nav">
+            <a class="link" href="./cli2re.html">CLI 命令转 RE</a>
+            <button id="theme-toggle" type="button" aria-pressed="true">深色模式</button>
+        </nav>
+        <noscript>命令生成器需要启用 JavaScript。</noscript>
         <header>N_m3u8DL-RE 命令生成器</header>
         <p id="schema-version" class="generator-meta"></p>
         <form class="form" id="generator_body">

@@ -34,6 +34,10 @@ function init() {
     const filter = byId('field-filter');
     const copy = byId('copy');
     const status = byId('copy-status');
+    const theme = byId('theme-toggle');
+    theme?.addEventListener('click', () => {
+        theme.setAttribute('aria-pressed', String(document.body.classList.toggle('dark')));
+    });
     const controls = new Map();
     byId('schema-version').textContent = '参数来源：N_m3u8DL-RE ' + schema.version.split('+')[0]
         + ' · ' + schema.fields.length + ' 项';
