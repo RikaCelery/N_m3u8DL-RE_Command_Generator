@@ -49,3 +49,55 @@ test('iPhone-size WebKit: HLS encryption select and explanation fit inside their
         });
     }
 });
+
+test('iPhone-size WebKit: long labels, descriptions and text values wrap without changing arguments', { timeout: 30000 }, async t => {
+    const server = createPreviewServer().listen(0, '127.0.0.1');
+    t.after(() => server.close());
+    await once(server, 'listening');
+    const origin = 'http://127.0.0.1:' + server.address().port;
+    const browser = await webkit.launch();
+    t.after(() => browser.close());
+    const phone = devices['iPhone 13'];
+    for (const width of [320, 375, 390]) {
+        const context = await browser.newContext({ ...phone, viewport: { width, height: 780 } });
+        t.after(() => context.close());
+        await context.route('**/*', route => route.request().url().startsWith(origin + '/')
+            ? route.continue() : route.abort());
+        const page = await context.newPage();
+        await page.goto(origin + '/');
+        const url = page.getByLabel('链接或文件', { exact: true });
+        const filename = page.getByLabel('--save-name', { exact: true });
+        const headers = page.getByLabel('--header, -H', { exact: true });
+        const output = page.getByLabel('生成的命令', { exact: true });
+        const longUrl = 'https://example.com/a.m3u8?q=' + 'a'.repeat(290) + '&other=1';
+        const longName = 'file-' + 'b'.repeat(210);
+        const headerOne = 'X-One: ' + 'c'.repeat(180);
+        await url.fill(longUrl);
+        await filename.fill(longName);
+        await headers.fill(headerOne + '\nX-Two: second');
+        assert.equal(await output.evaluate(el => el.value),
+            "N_m3u8DL-RE '" + longUrl + "' --save-name '" + longName
+            + "' --header '" + headerOne + "' --header 'X-Two: second'");
+        for (const locator of [url, filename, headers, output]) {
+            const size = await locator.evaluate(el => ({
+                wrap: el.getAttribute('wrap'),
+                scroll: el.scrollWidth,
+                client: el.clientWidth,
+                scrollHeight: el.scrollHeight,
+                clientHeight: el.clientHeight,
+            }));
+            assert.equal(size.wrap, 'soft');
+            assert.ok(size.scroll <= size.client + 1, JSON.stringify({ width, size }));
+            assert.ok(size.scrollHeight >= size.clientHeight, JSON.stringify({ width, size }));
+        }
+        await filename.fill('part-one\npart-two');
+        await filename.press('Enter');
+        assert.equal(await filename.evaluate(el => el.value), 'part-onepart-two');
+        assert.doesNotMatch(await output.evaluate(el => el.value), /\n/);
+        const overflow = await page.locator('#fields .input-box :is(label, .description)').evaluateAll(items =>
+            items.filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.textContent));
+        assert.deepEqual(overflow, []);
+        const panel = await page.locator('main').evaluate(el => [el.scrollWidth, el.clientWidth]);
+        assert.ok(panel[0] <= panel[1] + 1, JSON.stringify({ width, panel }));
+    }
+});

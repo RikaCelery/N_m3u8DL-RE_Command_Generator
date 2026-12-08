@@ -62,7 +62,7 @@ test('Chromium preview: validate every field and both command formats', { timeou
                 assert.equal(await control.getAttribute('type'), 'checkbox');
             } else {
                 const expected = field.type === 'choice' || field.type === 'boolean'
-                    ? 'SELECT' : field.multiple ? 'TEXTAREA' : 'INPUT';
+                    ? 'SELECT' : 'TEXTAREA';
                 assert.equal(await control.evaluate(el => el.tagName), expected);
             }
             for (const mode of ['powershell', 'bash']) {

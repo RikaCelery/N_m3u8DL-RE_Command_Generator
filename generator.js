@@ -8,7 +8,12 @@ function quote(value, shell) {
     return "'" + value.replace(/'/g, "'\\''") + "'";
 }
 
+function singleArgument(value) {
+    return value.replace(/[\r\n]+/g, '');
+}
+
 export function buildCommand(input, shell, fields, values) {
+    input = singleArgument(input);
     if (!input.trim()) return '';
     const args = ['N_m3u8DL-RE', quote(input.trim(), shell)];
     for (const field of fields) {
@@ -18,7 +23,7 @@ export function buildCommand(input, shell, fields, values) {
         } else if (field.type === 'boolean') {
             if (value === 'true' || value === 'false') args.push(field.flag, value);
         } else if (value) {
-            const parts = field.multiple ? value.split(/\r?\n/).filter(line => line.trim()) : [value];
+            const parts = field.multiple ? value.split(/\r?\n/).filter(line => line.trim()) : [singleArgument(value)];
             for (const part of parts) args.push(field.flag, quote(part, shell));
         }
     }
@@ -68,8 +73,13 @@ function init() {
             const options = field.type === 'boolean' ? ['true', 'false'] : field.choices;
             for (const choice of options) control.add(new Option(choice, choice));
         } else {
-            control = create(field.multiple ? 'textarea' : 'input');
-            if (!field.multiple) control.type = 'text';
+            control = create('textarea');
+            control.className = 'wrapped-value';
+            control.rows = field.multiple ? 3 : 2;
+            control.wrap = 'soft';
+            control.spellcheck = false;
+            control.setAttribute('autocapitalize', 'off');
+            if (!field.multiple) control.setAttribute('data-single-argument', '');
             control.placeholder = field.multiple ? '每行一个值'
                 : field.defaultValue ? '默认：' + field.defaultValue : '<' + field.argument + '>';
         }
@@ -93,7 +103,20 @@ function init() {
         copy.disabled = !output.value;
         status.textContent = '';
     }
-    form.addEventListener('input', refresh);
+    form.addEventListener('input', event => {
+        const control = event?.target;
+        if (control?.hasAttribute('data-single-argument') && /[\r\n]/.test(control.value)) {
+            const position = singleArgument(control.value.slice(0, control.selectionStart)).length;
+            control.value = singleArgument(control.value);
+            control.setSelectionRange(position, position);
+        }
+        refresh();
+    });
+    form.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && !event.isComposing && event.target.hasAttribute('data-single-argument')) {
+            event.preventDefault();
+        }
+    });
     form.addEventListener('change', refresh);
     form.addEventListener('submit', event => event.preventDefault());
     filter.addEventListener('input', () => {

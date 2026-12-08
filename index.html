@@ -18,13 +18,23 @@
         #output { display: block; width: 100%; padding: .75rem; text-align: left; color: var(--main-text-color);
                   background: var(--background-color); resize: vertical; font-family: monospace; }
         #fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 0 1rem; }
-        #fields .input-box label { display: block; overflow-wrap: anywhere; }
+        #fields .input-box label { display: block; }
+        .form .input-box :is(label, .description) {
+            white-space: normal; word-wrap: break-word; overflow-wrap: anywhere;
+        }
         #fields [hidden] { display: none; }
         #fields .input-box select, #shell {
             display: block; width: 100%; min-width: 0; max-width: 100%;
-            padding: .65rem; font-size: max(16px, 1rem);
+            padding: .65rem; font-size: max(16px, 1rem); text-overflow: ellipsis;
         }
-        #fields .input-box textarea { height: 5rem; padding: .5rem; resize: vertical; }
+        .form .input-box textarea.wrapped-value {
+            display: block; width: 100%; min-width: 0; max-width: 100%;
+            height: auto; min-height: 3.1rem; max-height: 12rem;
+            padding: .65rem; resize: vertical; field-sizing: content;
+            font-size: max(16px, 1rem); line-height: 1.4;
+            white-space: pre-wrap; word-wrap: break-word; overflow-wrap: anywhere;
+            background: var(--background-color);
+        }
         #fields .input-box :is(textarea, select), #shell {
             border: 1px solid var(--border-color); border-radius: 6px;
             background: var(--background-color); color: var(--main-text-color);
@@ -63,14 +73,16 @@
         <form class="form" id="generator_body">
             <div class="input-box">
                 <label for="output">生成的命令</label>
-                <textarea id="output" rows="3" readonly placeholder="输入链接或文件后生成命令"></textarea>
+                <textarea id="output" rows="3" wrap="soft" readonly placeholder="输入链接或文件后生成命令"></textarea>
                 <button id="copy" type="button" class="button" disabled>复制命令</button>
                 <p id="copy-status" role="status"></p>
             </div>
             <div class="column">
                 <div class="input-box">
                     <label for="input">链接或文件</label>
-                    <input id="input" type="text" placeholder="https://example.com/video.m3u8" autocomplete="off" required>
+                    <textarea id="input" class="wrapped-value" rows="2" wrap="soft" data-single-argument
+                        placeholder="https://example.com/video.m3u8" autocomplete="off"
+                        autocapitalize="off" spellcheck="false" required></textarea>
                 </div>
                 <div class="input-box">
                     <label for="shell">终端</label>
