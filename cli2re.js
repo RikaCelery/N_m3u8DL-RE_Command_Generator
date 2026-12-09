@@ -71,9 +71,11 @@ function parseFlag(raw) {
 function convert(commandLine) {
     cleanInfoBox();
     const tokens = tokenize(commandLine.trim());
+    // PowerShell uses a standalone call operator before a quoted executable path.
+    if (tokens?.[0] === '&') tokens.shift();
     if (!tokens?.length) return placeholder;
     const exe = unquote(tokens[0]).split(/[\\/]/).pop();
-    if (!/^n_m(?:3u|u)8dl-cli(?:\.exe)?$/i.test(exe)) return placeholder;
+    if (!/^n_m(?:3u|u)8dl-cli(?:_v\d+\.\d+\.\d+)?(?:\.exe)?$/i.test(exe)) return placeholder;
     if (tokens.length === 2 && ['--help', '-h', '-?', '--version'].includes(tokens[1])) {
         return 'N_m3u8DL-RE ' + tokens[1];
     }
@@ -104,6 +106,7 @@ function convert(commandLine) {
     const args = ['N_m3u8DL-RE', inputArgument(input)];
     const useMaxThreads = entries.some(({ key, raw }) => key === 'maxthreads' && raw && unquote(raw));
     let wroteThreadCount = false;
+    let wroteCleanup = false;
 
     for (const { flag, key, raw } of entries) {
         if (valueOptions.has(key) && (!raw || !unquote(raw))) {
@@ -135,6 +138,7 @@ function convert(commandLine) {
                 continue;
             }
             const enabled = explicit !== 'false';
+            if (key === 'enabledelafterdone') wroteCleanup = true;
             args.push(target);
             if (!emitWhenEnabled || !enabled) {
                 args.push((emitWhenEnabled === enabled) ? 'True' : 'False');
@@ -147,6 +151,8 @@ function convert(commandLine) {
         }
     }
 
+    // CLI keeps temporary segments by default, while RE deletes them.
+    if (!wroteCleanup) args.push('--del-after-done', 'false');
     return args.join(' ');
 }
 
