@@ -17,19 +17,19 @@ const cases = [
     ],
     [
         "N_m3u8DL-CLI \"https://example.com/v.m3u8?a=1&b=2\" --saveName \"中文 片名\"",
-        "N_m3u8DL-RE \"https://example.com/v.m3u8?a=1&b=2\" --save-name \"中文 片名\""
+        "N_m3u8DL-RE \"https://example.com/v.m3u8?a=1&b=2\" --save-name \"中文 片名\" --del-after-done false"
     ],
     [
         "N_m3u8DL-CLI https://example.com/v.m3u8 --noProxy",
-        "N_m3u8DL-RE https://example.com/v.m3u8 --use-system-proxy False"
+        "N_m3u8DL-RE https://example.com/v.m3u8 --use-system-proxy False --del-after-done false"
     ],
     [
         "\"C:\\Program Files\\N_m3u8DL-CLI.exe\" \"D:\\Video Files\\index.m3u8\" --saveName \"out\"",
-        "N_m3u8DL-RE \"D:\\Video Files\\index.m3u8\" --save-name \"out\""
+        "N_m3u8DL-RE \"D:\\Video Files\\index.m3u8\" --save-name \"out\" --del-after-done false"
     ],
     [
         "N_m3u8DL-CLI\thttps://example.com/v.m3u8",
-        "N_m3u8DL-RE https://example.com/v.m3u8"
+        "N_m3u8DL-RE https://example.com/v.m3u8 --del-after-done false"
     ],
     [
         "N_m3u8DL-CLI",
@@ -50,7 +50,16 @@ const cases = [
     [
         "",
         "转换后的RE命令行将会显示在这里"
-    ]
+    ],
+    ["& \"C:\\Tools Folder\\N_m3u8DL-CLI_v3.0.2.exe\" \"D:\\Video Files\\index.m3u8\" --saveName demo","N_m3u8DL-RE \"D:\\Video Files\\index.m3u8\" --save-name \"demo\" --del-after-done false"],
+    ["\"C:\\Tools Folder\\N_m3u8DL-CLI_v3.0.2.exe\" \"D:\\Video Files\\index.m3u8\" --saveName demo","N_m3u8DL-RE \"D:\\Video Files\\index.m3u8\" --save-name \"demo\" --del-after-done false"],
+    ["& \"C:\\Tools Folder\\N_m3u8DL-CLI.exe\" \"D:\\Video Files\\index.m3u8\" --saveName demo","N_m3u8DL-RE \"D:\\Video Files\\index.m3u8\" --save-name \"demo\" --del-after-done false"],
+    ["N_m3u8DL-CLI https://example.com/v.m3u8 --enableDelAfterDone=true","N_m3u8DL-RE https://example.com/v.m3u8 --del-after-done"],
+    ["N_m3u8DL-CLI https://example.com/v.m3u8 --enableDelAfterDone false","N_m3u8DL-RE https://example.com/v.m3u8 --del-after-done False"],
+    ["N_m3u8DL-CLI https://example.com/v.m3u8 --enableDelAfterDone=invalid","N_m3u8DL-RE https://example.com/v.m3u8 --del-after-done false"],
+    ["& N_m3u8DL-CLI_v3.0.2.exe --help","N_m3u8DL-RE --help"],
+    ["&","转换后的RE命令行将会显示在这里"],
+    ["& unrelated.exe https://example.com/v.m3u8","转换后的RE命令行将会显示在这里"]
 ];
 
 function createInputHandler() {
